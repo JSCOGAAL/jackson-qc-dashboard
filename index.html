@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jackson Services — QC Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #F26522;
+    --orange-dim: #a84515;
+    --orange-glow: rgba(242,101,34,0.15);
+    --navy: #0d1b2a;
+    --navy-mid: #152336;
+    --navy-light: #1e3250;
+    --navy-border: rgba(255,255,255,0.07);
+    --text: #f0ece4;
+    --text-muted: #8a9ab0;
+    --text-dim: #4a5a6e;
+    --green: #2ecc71;
+    --green-bg: rgba(46,204,113,0.12);
+    --red: #e74c3c;
+    --red-bg: rgba(231,76,60,0.12);
+    --amber: #f39c12;
+    --amber-bg: rgba(243,156,18,0.12);
+    --blue-score: #4a9eff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: var(--navy); color: var(--text); font-family: 'Barlow', sans-serif; overflow-x: hidden; }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(242,101,34,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 40% at 90% 100%, rgba(13,27,42,0) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; padding: 28px 36px 24px; gap: 20px; }
+
+  /* HEADER */
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .logo-area { display: flex; align-items: center; gap: 16px; }
+  .logo-mark { width: 44px; height: 44px; background: var(--orange); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .logo-mark svg { width: 26px; height: 26px; fill: white; }
+  .brand { font-family: 'Barlow Condensed', sans-serif; }
+  .brand-name { font-size: 22px; font-weight: 700; letter-spacing: 0.03em; color: var(--text); line-height: 1; }
+  .brand-sub { font-size: 13px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+  .header-right { display: flex; align-items: center; gap: 24px; }
+  .live-dot { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  #clock { font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 600; color: var(--text); letter-spacing: 0.05em; }
+  #dateline { font-size: 12px; color: var(--text-muted); text-align: right; }
+  .refresh-btn { background: var(--navy-light); border: 1px solid var(--navy-border); color: var(--text-muted); font-size: 12px; padding: 7px 16px; border-radius: 6px; cursor: pointer; font-family: 'Barlow', sans-serif; letter-spacing: 0.04em; transition: all 0.2s; }
+  .refresh-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+  /* METRICS ROW */
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; }
+  .metric-card { background: var(--navy-mid); border: 1px solid var(--navy-border); border-radius: 12px; padding: 18px 22px; position: relative; overflow: hidden; }
+  .metric-card::before { content:''; position:absolute; inset:0; border-radius:12px; opacity:0; transition: opacity 0.3s; }
+  .metric-card.accent { border-color: rgba(242,101,34,0.3); }
+  .metric-card.accent::after { content:''; position:absolute; top:0; left:0; right:0; height:2px; background: var(--orange); border-radius: 12px 12px 0 0; }
+  .metric-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+  .metric-value { font-family: 'Barlow Condensed', sans-serif; font-size: 42px; font-weight: 700; line-height: 1; color: var(--text); }
+  .metric-value.good { color: var(--green); }
+  .metric-value.bad { color: var(--red); }
+  .metric-value.accent { color: var(--orange); }
+  .metric-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+  /* MAIN CONTENT */
+  .main { display: grid; grid-template-columns: 1fr 380px; gap: 18px; flex: 1; }
+
+  /* LEADERBOARD */
+  .panel { background: var(--navy-mid); border: 1px solid var(--navy-border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-header { padding: 16px 24px; border-bottom: 1px solid var(--navy-border); display: flex; align-items: center; justify-content: space-between; }
+  .panel-title { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+  .panel-title span { color: var(--orange); }
+  .panel-body { padding: 16px 24px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+  .crew-card { background: var(--navy-light); border: 1px solid var(--navy-border); border-radius: 10px; padding: 14px 18px; display: grid; grid-template-columns: 36px 1fr auto; gap: 14px; align-items: center; transition: border-color 0.2s; position: relative; overflow: hidden; }
+  .crew-card.rank-1 { border-color: rgba(242,101,34,0.4); }
+  .crew-card.rank-1::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--orange); }
+  .crew-card.rank-2::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:#8a9ab0; }
+  .crew-card.rank-3::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:#a0724a; }
+
+  .rank-num { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--text-dim); text-align: center; }
+  .rank-1 .rank-num { color: var(--orange); }
+  .rank-2 .rank-num { color: #8a9ab0; }
+  .rank-3 .rank-num { color: #a0724a; }
+
+  .crew-info { min-width: 0; }
+  .crew-name { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crew-stats-row { display: flex; align-items: center; gap: 16px; margin-top: 6px; }
+  .crew-stat { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+  .crew-stat strong { color: var(--text); font-weight: 600; }
+
+  .score-col { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .big-score { font-family: 'Barlow Condensed', sans-serif; font-size: 36px; font-weight: 800; line-height: 1; }
+  .score-bars-mini { display: flex; flex-direction: column; gap: 4px; width: 160px; }
+  .mini-bar-row { display: flex; align-items: center; gap: 7px; }
+  .mini-bar-label { font-size: 10px; color: var(--text-muted); width: 62px; text-align: right; flex-shrink: 0; }
+  .mini-bar-bg { flex: 1; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; }
+  .mini-bar-fill { height: 4px; border-radius: 2px; }
+
+  /* RIGHT PANEL — recent jobs */
+  .right-panel { display: flex; flex-direction: column; gap: 14px; }
+
+  .job-item { background: var(--navy-light); border: 1px solid var(--navy-border); border-radius: 10px; padding: 12px 16px; }
+  .job-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .job-crew { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; }
+  .job-score { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; }
+  .job-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+  .job-flags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .flag { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 4px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .flag-ok { background: var(--green-bg); color: var(--green); }
+  .flag-warn { background: var(--amber-bg); color: var(--amber); }
+  .flag-danger { background: var(--red-bg); color: var(--red); }
+
+  /* STATUS */
+  #status-overlay { position: fixed; inset: 0; background: var(--navy); display: flex; align-items: center; justify-content: center; z-index: 100; flex-direction: column; gap: 16px; }
+  #status-overlay.hidden { display: none; }
+  .status-text { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; color: var(--text-muted); letter-spacing: 0.1em; }
+  .spinner { width: 36px; height: 36px; border: 3px solid var(--navy-border); border-top-color: var(--orange); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Score colors */
+  .sc-high { color: var(--green); }
+  .sc-mid { color: var(--amber); }
+  .sc-low { color: var(--red); }
+  .bc-high { background: var(--green); }
+  .bc-mid { background: var(--amber); }
+  .bc-low { background: var(--red); }
+
+  /* Footer */
+  footer { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; }
+  .footer-note { font-size: 11px; color: var(--text-dim); }
+  .footer-brand { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; color: var(--text-dim); letter-spacing: 0.08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<div id="status-overlay">
+  <div class="spinner"></div>
+  <div class="status-text" id="status-text">Loading Jackson Services data...</div>
+</div>
+
+<div class="page" id="main-page" style="display:none;">
+
+  <header>
+    <div class="logo-area">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22" fill="none" stroke="white" stroke-width="2"/></svg>
+      </div>
+      <div class="brand">
+        <div class="brand-name">Jackson Services</div>
+        <div class="brand-sub">QC Install Dashboard</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="live-dot"><div class="dot"></div> Live</div>
+      <button class="refresh-btn" onclick="loadData()">↻ Refresh</button>
+      <div style="text-align:right;">
+        <div id="clock"></div>
+        <div id="dateline"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="metrics">
+    <div class="metric-card accent">
+      <div class="metric-label">Total jobs reviewed</div>
+      <div class="metric-value accent" id="m-total">—</div>
+      <div class="metric-sub" id="m-total-sub">all time</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Overall avg score</div>
+      <div class="metric-value" id="m-avg">—</div>
+      <div class="metric-sub">out of 10</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">On-time completion</div>
+      <div class="metric-value good" id="m-ontime">—</div>
+      <div class="metric-sub" id="m-ontime-sub"></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Callbacks flagged</div>
+      <div class="metric-value" id="m-callbacks">—</div>
+      <div class="metric-sub" id="m-callbacks-sub"></div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Crew <span>Leaderboard</span></div>
+        <div style="font-size:11px;color:var(--text-dim);">ranked by avg score</div>
+      </div>
+      <div class="panel-body" id="crew-list"></div>
+    </div>
+
+    <div class="right-panel">
+      <div class="panel" style="flex:1;">
+        <div class="panel-header">
+          <div class="panel-title">Recent <span>Jobs</span></div>
+        </div>
+        <div class="panel-body" id="job-list" style="gap:8px;overflow:hidden;"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <div class="footer-note" id="last-updated"></div>
+    <div class="footer-brand">Jackson Services · East Alabama &amp; West Georgia</div>
+  </footer>
+
+</div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbyvVpaoKDbP5R_hqvVEoZg1zO03EtXg7_DZhf2nJ8sxXJyx7PYlrEmZayBRgFqwvc65aw/exec';
+
+function tick() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('dateline').textContent = now.toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+setInterval(tick, 1000); tick();
+
+function avg(arr) { return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+
+function scoreClass(s) {
+  if (s >= 8) return 'sc-high';
+  if (s >= 6) return 'sc-mid';
+  return 'sc-low';
+}
+function barClass(s) {
+  if (s >= 8) return 'bc-high';
+  if (s >= 6) return 'bc-mid';
+  return 'bc-low';
+}
+
+function miniBar(val, label) {
+  const pct = Math.round((val/10)*100);
+  return `<div class="mini-bar-row">
+    <div class="mini-bar-label">${label}</div>
+    <div class="mini-bar-bg"><div class="mini-bar-fill ${barClass(val)}" style="width:${pct}%;"></div></div>
+  </div>`;
+}
+
+function initials(name) {
+  return (name||'?').split(/[\s&]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+}
+
+function render(rows) {
+  if (!rows.length) {
+    document.getElementById('status-text').textContent = 'No submissions yet. Waiting for data...';
+    document.getElementById('status-overlay').classList.remove('hidden');
+    return;
+  }
+
+  document.getElementById('status-overlay').classList.add('hidden');
+  document.getElementById('main-page').style.display = 'flex';
+
+  const gs = r => parseFloat(r.score_cleanliness)||0;
+  const gp = r => parseFloat(r.score_setup)||0;
+  const gi = r => parseFloat(r.score_installation)||0;
+  const gr = r => parseFloat(r.score_refrigerant)||0;
+  const rowScores = rows.map(r => avg([gs(r), gp(r), gi(r), gr(r)]));
+
+  const callbacks = rows.filter(r => (r.callback_flagged||'').toLowerCase()==='yes').length;
+  const ontime = rows.filter(r => (r.completed_on_time||'').toLowerCase()==='yes').length;
+  const overallAvg = avg(rowScores);
+
+  document.getElementById('m-total').textContent = rows.length;
+  document.getElementById('m-avg').textContent = overallAvg.toFixed(1);
+  document.getElementById('m-avg').className = 'metric-value ' + scoreClass(overallAvg);
+  document.getElementById('m-ontime').textContent = Math.round((ontime/rows.length)*100) + '%';
+  document.getElementById('m-ontime-sub').textContent = ontime + ' of ' + rows.length + ' jobs';
+  document.getElementById('m-callbacks').textContent = callbacks;
+  document.getElementById('m-callbacks').className = 'metric-value ' + (callbacks > 0 ? 'bad' : 'good');
+  document.getElementById('m-callbacks-sub').textContent = callbacks > 0 ? 'need follow-up' : 'all clear';
+  document.getElementById('last-updated').textContent = 'Last refreshed ' + new Date().toLocaleTimeString();
+
+  const crewMap = {};
+  rows.forEach((r, i) => {
+    const crew = (r.crew_leader||'Unknown').trim();
+    if (!crewMap[crew]) crewMap[crew] = { scores:[], cleanliness:[], setup:[], install:[], refrig:[], callbacks:0, jobs:0, ontime:0 };
+    crewMap[crew].scores.push(rowScores[i]);
+    crewMap[crew].cleanliness.push(gs(r));
+    crewMap[crew].setup.push(gp(r));
+    crewMap[crew].install.push(gi(r));
+    crewMap[crew].refrig.push(gr(r));
+    crewMap[crew].jobs++;
+    if ((r.callback_flagged||'').toLowerCase()==='yes') crewMap[crew].callbacks++;
+    if ((r.completed_on_time||'').toLowerCase()==='yes') crewMap[crew].ontime++;
+  });
+
+  const sorted = Object.entries(crewMap).sort((a,b) => avg(b[1].scores)-avg(a[1].scores));
+
+  document.getElementById('crew-list').innerHTML = sorted.map(([name, d], rank) => {
+    const a = avg(d.scores);
+    const ac = avg(d.cleanliness);
+    const ap = avg(d.setup);
+    const ai = avg(d.install);
+    const ar = avg(d.refrig);
+    const cbRate = d.jobs > 0 ? Math.round((d.callbacks/d.jobs)*100) : 0;
+    const otRate = d.jobs > 0 ? Math.round((d.ontime/d.jobs)*100) : 0;
+    return `<div class="crew-card rank-${rank+1}">
+      <div class="rank-num">${rank+1}</div>
+      <div class="crew-info">
+        <div class="crew-name">${name}</div>
+        <div class="crew-stats-row">
+          <div class="crew-stat"><strong>${d.jobs}</strong> jobs</div>
+          <div class="crew-stat"><strong>${otRate}%</strong> on time</div>
+          <div class="crew-stat" style="color:${d.callbacks>0?'var(--red)':'var(--green)'}"><strong>${d.callbacks}</strong> callback${d.callbacks!==1?'s':''}</div>
+        </div>
+      </div>
+      <div class="score-col">
+        <div class="big-score ${scoreClass(a)}">${a.toFixed(1)}</div>
+        <div class="score-bars-mini">
+          ${miniBar(ac,'Clean')}
+          ${miniBar(ap,'Setup')}
+          ${miniBar(ai,'Install')}
+          ${miniBar(ar,'Refrigerant')}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const recent = [...rows].map((r,i)=>({...r,_score:rowScores[i]}))
+    .sort((a,b)=>new Date(b.submitted_on)-new Date(a.submitted_on))
+    .slice(0,5);
+
+  document.getElementById('job-list').innerHTML = recent.map(r => {
+    const cb = (r.callback_flagged||'').toLowerCase()==='yes';
+    const ot = (r.completed_on_time||'').toLowerCase()==='yes';
+    const hc = (r.heating_cooling_active||'').toLowerCase()==='yes';
+    const date = r.submitted_on ? new Date(r.submitted_on).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—';
+    return `<div class="job-item">
+      <div class="job-top">
+        <div class="job-crew">${r.crew_leader||'—'}</div>
+        <div class="job-score ${scoreClass(r._score)}">${r._score.toFixed(1)}</div>
+      </div>
+      <div class="job-meta">#${r.job_number||'—'} · ${r.customer_name||'—'} · ${date}</div>
+      <div class="job-flags">
+        ${hc ? '<span class="flag flag-ok">System active</span>' : '<span class="flag flag-danger">System off</span>'}
+        ${ot ? '<span class="flag flag-ok">On time</span>' : '<span class="flag flag-warn">Late</span>'}
+        ${cb ? '<span class="flag flag-danger">Callback</span>' : '<span class="flag flag-ok">No callback</span>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadData() {
+  document.getElementById('status-overlay').classList.remove('hidden');
+  document.getElementById('status-text').textContent = 'Refreshing...';
+  try {
+    const res = await fetch(API);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (!Array.isArray(json)) throw new Error('Bad response');
+    render(json);
+  } catch(e) {
+    document.getElementById('status-text').textContent = 'Error: ' + e.message;
+  }
+}
+
+loadData();
+setInterval(loadData, 120000);
+</script>
+</body>
+</html>
