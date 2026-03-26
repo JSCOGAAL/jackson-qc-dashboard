@@ -340,12 +340,23 @@ function render(rows) {
     const ot = (r.completed_on_time||'').toLowerCase()==='yes';
     const hc = (r.heating_cooling_active||'').toLowerCase()==='yes';
     const date = r.submitted_on ? new Date(r.submitted_on).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—';
+    const sc = parseFloat(r.score_cleanliness)||0;
+    const ss = parseFloat(r.score_setup)||0;
+    const si = parseFloat(r.score_installation)||0;
+    const sr = parseFloat(r.score_refrigerant)||0;
+    const pill = (label, val) => `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--navy);border-radius:6px;padding:5px 8px;flex:1;">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;line-height:1;color:${val>=8?'var(--green)':val>=6?'var(--amber)':'var(--red)'};">${val.toFixed(0)}</div>
+      <div style="font-size:9px;color:var(--text-dim);letter-spacing:0.05em;text-transform:uppercase;">${label}</div>
+    </div>`;
     return `<div class="job-item">
       <div class="job-top">
         <div class="job-crew">${r.crew_leader||'—'}</div>
         <div class="job-score ${scoreClass(r._score)}">${r._score.toFixed(1)}</div>
       </div>
       <div class="job-meta">#${r.job_number||'—'} · ${r.customer_name||'—'} · ${date}</div>
+      <div style="display:flex;gap:5px;margin-bottom:8px;">
+        ${pill('Clean', sc)}${pill('Setup', ss)}${pill('Install', si)}${pill('Refrig', sr)}
+      </div>
       <div class="job-flags">
         ${hc ? '<span class="flag flag-ok">System active</span>' : '<span class="flag flag-danger">System off</span>'}
         ${ot ? '<span class="flag flag-ok">On time</span>' : '<span class="flag flag-warn">Late</span>'}
